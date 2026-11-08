@@ -59,24 +59,32 @@ Es una falla silenciosa: nada se rompe, solo se pierde visibilidad. Por eso es u
 
 ## 5. ¿Qué tendríamos que agregar a este stack para obtener la bonificación de observabilidad de la entrega 3?
 
-El taller deja casi todo hecho; lo que falta es **aplicarlo a nuestros servicios** y **ligarlo al SLO del Corte 2**. Revisando la checklist de la sección 6 del enunciado, el plan sería:
+Nuestro proyecto es **AsisTec** ([repositorio](https://github.com/amyjeanine/soporte-tecnico-corte2)): soporte técnico en aulas con un QR en cada equipo. Tiene un backend **Node.js/Express en arquitectura hexagonal**, un solo proceso con Socket.IO para el tiempo real y SQLite, y una app Expo como cliente. En el Corte 2 definimos este SLO **antes** de las pruebas de carga:
 
-| Requisito de la bonificación | Qué ya tenemos del taller | Qué hay que hacer en el proyecto |
+| Indicador | Objetivo |
+|---|---|
+| p95 de crear solicitud (`POST /api/solicitudes`) | ≤ 500 ms |
+| p95 de consultar la cola | ≤ 300 ms |
+| Errores | < 1% |
+
+Hoy ese SLO solo se verifica cuando corremos k6 a mano. La bonificación pide que se vea **siempre**, con el sistema en marcha. El taller es Java/Spring y nosotros usamos Node, así que no se copia el código, pero sí la arquitectura: Prometheus, Grafana, Jaeger y el `docker-compose.yaml` se reutilizan casi tal cual.
+
+| Requisito de la bonificación | Equivalente en el taller | Qué haríamos en AsisTec |
 |---|---|---|
-| Cada servicio expone métricas y aparece en UP | Dependencias y `application.properties` | Agregar Actuator + `micrometer-registry-prometheus` a cada servicio (o `prom-client` / `prometheus-client` si alguno no es Java) y poner sus nombres de host en `prometheus.yml`. |
-| Dashboard aprovisionado con p95, tasa de error y *throughput* ligados al SLO | `grafana/` completo y los paneles RED | Copiar `grafana/` y cambiar los umbrales rojos por **los valores de nuestro SLO del Corte 2** (en lugar de 500 ms y 5%). Reusar los paneles agregados en este taller: **Disponibilidad (30 min)** y **Presupuesto de error restante**, ya escritos para un SLO del 99%. |
-| Al menos una métrica de negocio propia, graficada | Ejemplos de Counter, Gauge y DistributionSummary | Elegir la que mejor describa nuestro dominio (por ejemplo, operaciones confirmadas vs. rechazadas, con una etiqueta `resultado` de pocos valores) y graficarla. Cuidar la cardinalidad: nunca usar ids de usuario como etiqueta. |
-| Al menos una regla de alerta | `alertas.yml` | Copiarlo y ajustar umbrales al SLO. Mantener `for:` para no alertar por picos. |
-| Trazas que atraviesan al menos dos servicios | `spring-boot-starter-opentelemetry` + Jaeger | Usar siempre `RestClient.Builder` / `WebClient.Builder` inyectados en las llamadas entre servicios. Si hay base de datos, también se pueden ver sus consultas como spans. |
-| Logs con traceId (y, si se elige, centralizados) | Spring Boot ya lo hace | Opcional: agregar Loki + Grafana Alloy para buscar logs por traceId desde Grafana, en vez de `docker compose logs`. |
+| Cada servicio expone métricas y aparece en UP | Actuator + `micrometer-registry-prometheus` | Agregar **`prom-client`** al backend y exponer `GET /metrics`. Un *middleware* de Express registra un histograma `http_server_requests_seconds` con etiquetas `method`, `route` (la ruta con parámetros, p. ej. `/api/solicitudes/:id`, **nunca** la URL con el id) y `status`. `collectDefaultMetrics()` da CPU, memoria y **event loop lag**. Añadir el target `backend:3000` a `prometheus.yml`. |
+| Dashboard aprovisionado con p95, tasa de error y throughput ligados al SLO | `grafana/` y la fila RED | Copiar `grafana/` y la fila RED, pero con **nuestros umbrales**: línea roja en 500 ms para el p95 de crear, en 300 ms para el de la cola y en 1% para errores. Reusar los dos paneles que agregué en este taller (**Disponibilidad** y **Presupuesto de error restante**), cambiando el objetivo por el nuestro. |
+| Al menos una métrica de negocio propia, graficada | `pedidos_total`, `inventario_stock`, `pedidos_unidades` | `solicitudes_creadas_total{tipo, sede}` (Counter), `solicitudes_escaladas_total{nivel}` (Counter, la cadena de escalación), `solicitudes_en_cola` y `tecnicos{estado}` (Gauges) y `tiempo_hasta_asignacion_seconds` (Histogram), que mide lo que de verdad le importa al docente: cuánto tarda en saber que alguien va en camino. Etiquetas solo de pocos valores: nada de código de equipo ni id de solicitud. |
+| Al menos una regla de alerta | `alertas.yml` | Tres reglas, una por indicador del SLO (p95 crear > 0,5 s, p95 cola > 0,3 s, errores 5xx > 1%), con `for: 1m`. Una cuarta que no existía en el taller: `solicitudes_en_cola > 0` durante más de `MINUTOS_EN_COLA`, porque significa que hay un docente esperando y la escalación no lo está resolviendo. |
+| Trazas que atraviesan al menos dos servicios o componentes | OpenTelemetry + Jaeger | Nuestro backend es un solo proceso, así que la traza atravesaría **componentes**: `@opentelemetry/sdk-node` con las instrumentaciones automáticas de HTTP y Express, exportando por OTLP a `jaeger:4318` como en el taller. Con un span manual por caso de uso (`CrearSolicitud`, `AsignarManualmente`...) y otro por acceso a SQLite, la traza de "escanear QR → crear solicitud" mostraría **adaptador HTTP → caso de uso → repositorio SQLite → publicador Socket.IO**. Es decir, las capas del hexágono vistas en tiempo real. |
+| Logs con traceId | Spring lo hace solo | En Node no viene por defecto: usar un logger estructurado (pino) con la instrumentación de OpenTelemetry para pino, que agrega `trace_id` y `span_id` a cada línea. |
 
-Además, lo que aprendimos en este taller que conviene llevar al proyecto:
+Lo que aprendimos en este taller y aplica directo a AsisTec:
 
-1. **Graficar también USE (CPU y memoria).** El pico de latencia de la página de Métricas se explicó por saturación de CPU. Si en la sustentación todo corre en un portátil, eso puede pasar y conviene poder demostrarlo.
-2. **Excluir `/actuator` de las métricas y trazas** (como hacen las consultas con `uri!~"/actuator.*"` y `TrazasConfig`), porque si no, el tráfico de Prometheus y de los healthchecks infla el throughput y baja artificialmente la latencia.
-3. **Proteger los endpoints de operación.** En el taller `/actuator` y Grafana (`admin/admin`) están abiertos. En la entrega hay que cambiar la contraseña de Grafana con variables de entorno y no publicar el puerto de `/actuator` fuera de la red de Docker.
-4. **Agregar Alertmanager** si se quiere que las alertas realmente le lleguen a alguien.
-5. **Generar tráfico antes de mostrar el dashboard** con k6 (ya lo usamos en pruebas de carga), para que en la sustentación se vean datos reales y no paneles vacíos.
+1. **Graficar el event loop lag.** En el taller el pico de latencia se explicó por CPU saturada. Node atiende todo en un solo hilo, así que si la cola o el programador de escalación hacen trabajo pesado, *todas* las peticiones esperan. En la prueba de estrés del Corte 2 el quiebre fue a ≈140 solicitudes/s; con el event loop lag en el dashboard se vería **por qué** se quiebra ahí y no solo que se quiebra.
+2. **Excluir `/metrics` y `/health` de las métricas y trazas**, igual que `TrazasConfig` y los filtros `uri!~"/actuator.*"`. Si no, el scrape de Prometheus cada 5 s infla el throughput y baja artificialmente el p95.
+3. **Medir también Socket.IO.** El reto de tiempo real no pasa por HTTP. Un Counter `eventos_emitidos_total{evento}` y un Gauge de clientes conectados mostrarían si los técnicos realmente están recibiendo las solicitudes.
+4. **Proteger lo operativo.** Ya exigimos `JWT_SECRET` en el compose; hay que hacer lo mismo con la contraseña de Grafana y no publicar `/metrics` fuera de la red de Docker.
+5. **Correr k6 durante la sustentación** (ya tenemos `perf/scripts/pico.js`) para que el dashboard muestre datos reales. Con el simulador de fallas del taller como referencia, se puede demostrar la alerta de p95 en vivo.
 
 ## Aprendizajes
 
