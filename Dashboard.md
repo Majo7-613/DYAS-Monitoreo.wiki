@@ -34,8 +34,8 @@ El dashboard **Tienda - Observabilidad** se abre en <http://localhost:3000> y no
 
 | Panel | Qué se ve | Cómo leerlo |
 |---|---|---|
-| Memoria heap usada | Forma de "diente de sierra" entre ~24 y ~56 MiB | La memoria sube mientras se crean objetos y baja de golpe con cada recolección de basura (GC). Si los mínimos de cada diente fueran subiendo con el tiempo, habría una fuga de memoria. |
-| Uso de CPU del proceso | Entre 2% y 12%, con picos | Utilización de CPU de cada JVM. Con esta carga hay mucho margen. |
+| Memoria heap usada | Forma de "diente de sierra". En la primera captura (stack con más de 20 minutos encendido) `pedidos` llega a picos de ~250 MiB; en la segunda (stack recién recreado), entre ~24 y ~56 MiB | La memoria sube mientras se crean objetos y baja de golpe con cada recolección de basura (GC). Si los mínimos de cada diente fueran subiendo con el tiempo, habría una fuga de memoria. |
+| Uso de CPU del proceso | Entre 1% y 5% en la primera captura; hasta ~12% en la segunda, justo después de arrancar | Utilización de CPU de cada JVM. Con esta carga hay mucho margen. |
 
 ## Paneles agregados
 
@@ -78,4 +78,4 @@ docker compose down -v
 docker compose up -d --build --wait
 ```
 
-La salida está en [`evidencias/fase2/recrear-stack.txt`](https://github.com/Majo7-613/DYAS-Monitoreo/blob/main/evidencias/fase2/recrear-stack.txt). Al volver a levantar, la API de Grafana devuelve 17 paneles (los 11 originales más la fila y los 5 nuevos), y la captura de arriba se tomó después de recrear el stack.
+La salida está en [`evidencias/fase2/recrear-stack.txt`](https://github.com/Majo7-613/DYAS-Monitoreo/blob/main/evidencias/fase2/recrear-stack.txt). Al volver a levantar, la API de Grafana devuelve 17 paneles: los 11 originales más la fila y los 5 nuevos ([`paneles-aprovisionados.txt`](https://github.com/Majo7-613/DYAS-Monitoreo/blob/main/evidencias/fase2/paneles-aprovisionados.txt)). La captura de arriba también se tomó después de recrear el stack.

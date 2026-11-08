@@ -6,9 +6,11 @@ Cada servicio crea *spans* con Micrometer Tracing + OpenTelemetry y los envía a
 
 ![Búsqueda en Jaeger](https://github.com/Majo7-613/DYAS-Monitoreo/raw/main/evidencias/fase3/01-jaeger-busqueda.png)
 
-Servicio `pedidos`, operación `http post /api/pedidos`. Cada resultado indica 3 spans y los dos servicios (`inventario (1)` y `pedidos (2)`). La gráfica de arriba muestra la duración de cada traza: casi todas entre 15 y 60 ms.
+Servicio `pedidos`, operación `http post /api/pedidos`. Cada resultado indica cuántos spans tiene y por qué servicios pasó (`inventario (1)` y `pedidos (2)`). La gráfica de arriba muestra la duración de cada traza: la mayoría entre 15 y 60 ms, con algunas hasta ~120 ms.
 
-> En la lista aparecen algunas trazas con un indicador rojo de **1 error** aunque no había fallas activadas. Al revisarlas, todas corresponden a pedidos de `tablet` (404) o `portatil` (409). El span que queda marcado es `http post` (la llamada **cliente** de pedidos hacia inventario), no el span del servidor. Es la convención de OpenTelemetry: para quien **hace** la llamada, recibir un 4xx significa que su petición falló; para quien **responde**, un 4xx es una respuesta correcta a una petición inválida. Por eso el span `http post /api/inventario/{producto}/reservas` de inventario no aparece en rojo.
+> La traza más reciente de la lista aparece con **2 spans** y solo `pedidos`. No es una traza rota: cada servicio envía sus spans a Jaeger por lotes cada pocos segundos, y en el momento de la búsqueda el lote de inventario todavía no había llegado. Para comprobarlo se consultaron por su traceId las 200 trazas de `POST /api/pedidos` de 3 minutos de tráfico: **las 200 tienen 3 spans** ([`verificacion-trazas.txt`](https://github.com/Majo7-613/DYAS-Monitoreo/blob/main/evidencias/fase3/verificacion-trazas.txt)).
+
+> En la lista aparecen algunas trazas con un indicador rojo de **1 error** aunque no había fallas activadas. Al revisarlas, todas corresponden a pedidos de `tablet` (404) o `portatil` (409): en la misma verificación hubo 28 spans con error, los 28 en el span `http post` de pedidos (13 con 404 y 15 con 409) y ninguno en un span de servidor ([`verificacion-trazas.txt`](https://github.com/Majo7-613/DYAS-Monitoreo/blob/main/evidencias/fase3/verificacion-trazas.txt)). El span que queda marcado es `http post` (la llamada **cliente** de pedidos hacia inventario), no el span del servidor. Es la convención de OpenTelemetry: para quien **hace** la llamada, recibir un 4xx significa que su petición falló; para quien **responde**, un 4xx es una respuesta correcta a una petición inválida. Por eso el span `http post /api/inventario/{producto}/reservas` de inventario no aparece en rojo.
 
 ## Traza normal
 
@@ -67,7 +69,7 @@ graph LR
   pedidos -- "8.340 llamadas" --> inventario
 ```
 
-`pedidos → inventario` es la llamada de reserva. `pedidos → pedidos` aparece porque el span cliente (`http post`) y el span raíz pertenecen al mismo servicio. Este grafo no se dibujó a mano: Jaeger lo descubrió solo, mirando las trazas.
+`pedidos → inventario` es la llamada de reserva. `pedidos → pedidos` aparece porque el span cliente (`http post`) es hijo del span raíz y los dos pertenecen al mismo servicio; Jaeger cuenta esa relación padre-hijo como una "llamada" interna. Este grafo no se dibujó a mano: Jaeger lo descubrió solo, mirando las trazas.
 
 ## Trazas que no se envían
 

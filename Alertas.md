@@ -9,7 +9,7 @@ Las reglas están en [`prometheus/alertas.yml`](https://github.com/Majo7-613/DYA
 
 Ambas agrupan por `application`, así que hay una instancia de la alerta por servicio. Prometheus las evalúa cada 5 s (`evaluation_interval`).
 
-Las horas de esta página están en hora local (UTC−5); los JSON guardados por `GET /api/v1/alerts` usan UTC (+5 h).
+Las horas de esta página están en hora local (UTC−5); los JSON guardados por `GET /api/v1/alerts` usan UTC (+5 h). La línea de tiempo completa, con el archivo que respalda cada hora, está en [`linea-de-tiempo.txt`](https://github.com/Majo7-613/DYAS-Monitoreo/blob/main/evidencias/fase4/linea-de-tiempo.txt).
 
 ## Línea de tiempo del ejercicio
 
@@ -58,7 +58,7 @@ El valor de la anotación (`descripcion`) para cada servicio quedó en [`04-tasa
 
 ![Consulta 5 con errores](https://github.com/Majo7-613/DYAS-Monitoreo/raw/main/evidencias/fase1/08-consulta5-con-errores.png)
 
-Ahora sí devuelve resultado: inventario ≈ 0,31 (31%, coherente con la tasa configurada de 0,3) y pedidos ≈ 0,20. **¿Por qué pedidos tiene menos que el 30%?** Porque no todas sus peticiones dependen de inventario: los `GET /api/pedidos/{id}` responden desde la memoria de pedidos y nunca fallan, así que "diluyen" la tasa. Solo falla el `POST`, cuando la reserva en inventario falla.
+Ahora sí devuelve resultado: inventario ≈ 0,32 (32%, coherente con la tasa configurada de 0,3; la diferencia es azar) y pedidos ≈ 0,21. **¿Por qué pedidos tiene menos que el 30%?** Porque no todas sus peticiones dependen de inventario: los `GET /api/pedidos/{id}` responden desde la memoria de pedidos y nunca fallan, así que "diluyen" la tasa. Solo falla el `POST`, cuando la reserva en inventario falla.
 
 **Errores por excepción:**
 

@@ -40,8 +40,8 @@ docker compose run --rm k6        # tráfico
 ## Verificación del repositorio
 
 - `mvn -B verify`: **49 pruebas**, 0 fallos, cobertura sobre el 80%, BUILD SUCCESS ([evidencia](https://github.com/Majo7-613/DYAS-Monitoreo/blob/main/evidencias/fase0/mvn-verify.txt)). Son las 47 originales más 2 de la métrica nueva `pedidos_unidades`.
-- `docker compose up -d --build`: los cinco contenedores arriba y saludables sin configuración manual ([evidencia](https://github.com/Majo7-613/DYAS-Monitoreo/blob/main/evidencias/fase0/docker-compose-ps.txt)).
-- El pipeline de GitHub Actions (`.github/workflows/ci.yml`) corre en cada push.
+- `docker compose up -d --build`: `pedidos`, `inventario`, `prometheus` y `grafana` en *healthy* y `jaeger` en *Up* (su imagen no trae herramientas para un healthcheck), sin configuración manual ([evidencia](https://github.com/Majo7-613/DYAS-Monitoreo/blob/main/evidencias/fase0/docker-compose-ps.txt)).
+- El pipeline de GitHub Actions (`.github/workflows/ci.yml`) corre pruebas, cobertura y build de la imagen en cada push a `main`.
 
 Todas las capturas y salidas de comandos están en la carpeta [`evidencias/`](https://github.com/Majo7-613/DYAS-Monitoreo/tree/main/evidencias) del repositorio, organizadas por fase.
 

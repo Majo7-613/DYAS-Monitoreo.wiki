@@ -103,7 +103,7 @@ sum by (resultado) (increase(pedidos_total[5m]))
 
 ![Consulta 7 tabla](https://github.com/Majo7-613/DYAS-Monitoreo/raw/main/evidencias/fase1/07-consulta7-tabla.png)
 
-**Resultado (últimos 5 minutos):** ~2.530 `confirmado`, ~230 `producto_inexistente` y ~230 `sin_stock`.
+**Resultado (últimos 5 minutos):** ≈ 2.528 `confirmado`, ≈ 230 `producto_inexistente` y ≈ 230 `sin_stock` en la captura de la tabla. En `consultas-promql.txt`, tomado unos segundos después, la ventana ya se había movido: 2.529, 241 y 218.
 
 **Interpretación:** es la métrica propia `pedidos_total`, un **Counter** que se incrementa en `PedidoService` con la etiqueta `resultado`. En 5 minutos k6 crea 3.000 pedidos (10/s × 300 s); la proporción medida (≈ 84% / 8% / 8%) coincide con la esperada (11/13, 1/13 y 1/13). A diferencia de las métricas HTTP, esta responde una pregunta **de negocio**: no "¿cuántas peticiones POST hubo?" sino "¿cuántos pedidos se pudieron vender?". Si mañana `sin_stock` creciera, el problema no sería técnico sino de inventario, y solo esta métrica lo mostraría.
 
@@ -115,5 +115,5 @@ La gráfica sube durante los primeros 5 minutos porque `increase(...[5m])` neces
 
 | # | Resultado | Interpretación |
 |---|---|---|
-| 8. `inventario_stock` | teclado ≈ 48.990, mouse ≈ 49.074, audífonos ≈ 28.952, monitor ≈ 19.326, portátil = 0 | **Gauge**: sube y baja. Cada pedido confirmado descuenta unidades; `portatil` está en 0, que explica los 409. |
-| 9. Heap por JVM | `pedidos` ≈ 51 MB, `inventario` ≈ 47 MB | Método USE sobre la memoria. Valores bajos y estables: no hay fuga de memoria con esta carga. |
+| 8. `inventario_stock` | teclado = 46.285, mouse = 46.431, audífonos = 26.394, monitor = 17.591, portátil = 0 | **Gauge**: sube y baja. Cada pedido confirmado descuenta unidades; `portatil` está en 0, que explica los 409. |
+| 9. Heap por JVM | `pedidos` ≈ 94 MB, `inventario` ≈ 49 MB | Método USE sobre la memoria. Es una foto de un instante: el heap sube y baja con cada recolección de basura (ver el panel *Memoria heap usada* del [Dashboard](Dashboard)), así que lo importante no es el valor puntual sino que los mínimos no crezcan con el tiempo. `pedidos` usa más porque guarda en memoria todos los pedidos creados. |
