@@ -56,7 +56,13 @@ Durante la falla, todas las trazas de la búsqueda están entre 800 y 870 ms.
 
 ## Grafo de dependencias
 
-Jaeger calcula las dependencias entre servicios a partir de las trazas. La API (`/api/dependencies`, guardado en [`dependencias.json`](https://github.com/Majo7-613/DYAS-Monitoreo/blob/main/evidencias/fase3/dependencias.json)) devolvió:
+Jaeger calcula las dependencias entre servicios a partir de las trazas. En *System Architecture*, después de un minuto de tráfico con k6 (`docker compose run --rm -e DURACION=60s k6`):
+
+![System Architecture en Jaeger](https://github.com/Majo7-613/DYAS-Monitoreo/raw/main/evidencias/fase3/04-arquitectura-sistema.png)
+
+El grafo muestra `pedidos → inventario` con **599 llamadas**. El número cuadra con la carga: k6 crea 10 pedidos por segundo durante 60 s (≈ 600) y cada `POST /api/pedidos` hace exactamente una llamada de reserva a inventario. Los pedidos de `tablet` y `portatil` también cuentan, porque pedidos igual le pregunta a inventario aunque la respuesta sea 404 o 409.
+
+Durante la sesión completa del taller, la API (`/api/dependencies`, guardado en [`dependencias.json`](https://github.com/Majo7-613/DYAS-Monitoreo/blob/main/evidencias/fase3/dependencias.json)) devolvió:
 
 ```json
 [{"parent":"pedidos","child":"pedidos","callCount":8361},
